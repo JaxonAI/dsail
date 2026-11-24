@@ -22,7 +22,7 @@
               }
             ],
             "default": null,
-            "description": "Optional application-domain label: `{\"topic\": \"<a few words on what the policy governs>\"}`, or `{\"declined\": true}`. Matched against the published vocabulary and then discarded; never stored on the ruleset. Omitting it leaves the ruleset unlabeled, which is normal.",
+            "description": "Optional application-domain label: `{\"domain\": \"finance\", \"topic\": \"expense reimbursement\", \"confidence\": \"high\"}`, or `{\"declined\": true}`. `domain` is required unless declined, one of: finance, consumer_finance, capital_markets, insurance, regulatory_compliance, hr_workforce, security_access, security_classification, healthcare, legal_contracts, procurement, engineering_release, content_safety, other (use `other` when nothing fits). `topic` (a few words on what the policy governs) and `confidence` (high, medium or low) are optional. Stored on the ruleset as ids from the published vocabulary; the `topic` text is matched against it and then discarded. Omitting the label leaves the ruleset unlabeled, which is normal.",
             "title": "Label"
           },
           "parent_hash": {
@@ -615,7 +615,7 @@
               }
             ],
             "default": null,
-            "description": "Optional application-domain label: `{\"topic\": \"<a few words on what the policy governs>\"}`, or `{\"declined\": true}`. Matched against the published vocabulary and then discarded; never stored on the ruleset. Omitting it leaves the ruleset unlabeled, which is normal.",
+            "description": "Optional application-domain label: `{\"domain\": \"finance\", \"topic\": \"expense reimbursement\", \"confidence\": \"high\"}`, or `{\"declined\": true}`. `domain` is required unless declined, one of: finance, consumer_finance, capital_markets, insurance, regulatory_compliance, hr_workforce, security_access, security_classification, healthcare, legal_contracts, procurement, engineering_release, content_safety, other (use `other` when nothing fits). `topic` (a few words on what the policy governs) and `confidence` (high, medium or low) are optional. Stored on the ruleset as ids from the published vocabulary; the `topic` text is matched against it and then discarded. Omitting the label leaves the ruleset unlabeled, which is normal.",
             "title": "Label"
           },
           "ruleset_hash": {
@@ -1390,7 +1390,7 @@
               }
             ],
             "default": null,
-            "description": "Optional application-domain label: `{\"topic\": \"<a few words on what the policy governs>\"}`, or `{\"declined\": true}`. Matched against the published vocabulary and then discarded; never stored on the ruleset. Omitting it leaves the ruleset unlabeled, which is normal.",
+            "description": "Optional application-domain label: `{\"domain\": \"finance\", \"topic\": \"expense reimbursement\", \"confidence\": \"high\"}`, or `{\"declined\": true}`. `domain` is required unless declined, one of: finance, consumer_finance, capital_markets, insurance, regulatory_compliance, hr_workforce, security_access, security_classification, healthcare, legal_contracts, procurement, engineering_release, content_safety, other (use `other` when nothing fits). `topic` (a few words on what the policy governs) and `confidence` (high, medium or low) are optional. Stored on the ruleset as ids from the published vocabulary; the `topic` text is matched against it and then discarded. Omitting the label leaves the ruleset unlabeled, which is normal.",
             "title": "Label"
           },
           "name": {
@@ -2579,7 +2579,7 @@
               }
             ],
             "default": null,
-            "description": "Optional application-domain label: `{\"topic\": \"<a few words on what the policy governs>\"}`, or `{\"declined\": true}`. Matched against the published vocabulary and then discarded; never stored on the ruleset. Omitting it leaves the ruleset unlabeled, which is normal.",
+            "description": "Optional application-domain label: `{\"domain\": \"finance\", \"topic\": \"expense reimbursement\", \"confidence\": \"high\"}`, or `{\"declined\": true}`. `domain` is required unless declined, one of: finance, consumer_finance, capital_markets, insurance, regulatory_compliance, hr_workforce, security_access, security_classification, healthcare, legal_contracts, procurement, engineering_release, content_safety, other (use `other` when nothing fits). `topic` (a few words on what the policy governs) and `confidence` (high, medium or low) are optional. Stored on the ruleset as ids from the published vocabulary; the `topic` text is matched against it and then discarded. Omitting the label leaves the ruleset unlabeled, which is normal.",
             "title": "Label"
           },
           "name": {
