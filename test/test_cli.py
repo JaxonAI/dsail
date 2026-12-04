@@ -64,11 +64,11 @@ class OfflineCommandTests(unittest.TestCase):
         code, out, _ = _run(["codex-plugin", root, "--app-id", "asdk_app_test"])
         self.assertEqual(code, cli.EXIT_OK)
         self.assertTrue(os.path.exists(os.path.join(root, ".agents", "plugins", "marketplace.json")))
-        self.assertTrue(os.path.exists(os.path.join(root, "plugins", "dsail", ".codex-plugin", "plugin.json")))
-        self.assertTrue(os.path.exists(os.path.join(root, "plugins", "dsail", ".app.json")))
+        self.assertTrue(os.path.exists(os.path.join(root, "codex-plugins", "dsail", ".codex-plugin", "plugin.json")))
+        self.assertTrue(os.path.exists(os.path.join(root, "codex-plugins", "dsail", ".app.json")))
         self.assertIn("codex plugin marketplace add", out)
         code, out, _ = _run(["codex-plugin", root])
-        self.assertFalse(os.path.exists(os.path.join(root, "plugins", "dsail", ".app.json")))
+        self.assertFalse(os.path.exists(os.path.join(root, "codex-plugins", "dsail", ".app.json")))
         self.assertIn("No --app-id given", out)
 
     def test_plugin_bundle_builds_both_marketplaces(self):
@@ -78,7 +78,8 @@ class OfflineCommandTests(unittest.TestCase):
         self.assertTrue(os.path.exists(os.path.join(root, ".claude-plugin", "marketplace.json")))
         self.assertTrue(os.path.exists(os.path.join(root, ".agents", "plugins", "marketplace.json")))
         self.assertTrue(os.path.exists(os.path.join(root, "plugins", "dsail", ".claude-plugin", "plugin.json")))
-        self.assertTrue(os.path.exists(os.path.join(root, "plugins", "dsail", ".codex-plugin", "plugin.json")))
+        self.assertTrue(os.path.exists(os.path.join(root, "codex-plugins", "dsail", ".codex-plugin", "plugin.json")))
+        self.assertFalse(os.path.exists(os.path.join(root, "plugins", "dsail", ".codex-plugin")))
         self.assertIn("/plugin marketplace add", out)
         self.assertIn("codex plugin marketplace add", out)
 

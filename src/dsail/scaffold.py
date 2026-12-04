@@ -51,10 +51,18 @@ MCP_JSON = ".mcp.json"
 #: The plugin's stdio proxy entry, named by the Codex manifest alone.
 CODEX_PLUGIN_MCP_JSON = "codex.mcp.json"
 
-#: Names an MCP client reads as the plugin's own server file. Anthropic's
-#: directory scans them and accepts a local server only from a Verified
-#: organization, so the plugin directory holds neither.
-PLUGIN_MCP_JSON_NAMES = (".mcp.json", "mcp.json")
+#: Files the Claude plugin directory must not hold. Anthropic's directory scans
+#: that directory and accepts a local server only from a Verified organization:
+#: it reads `.mcp.json` and `mcp.json` as the plugin's own server file, its
+#: refusal names a `.mcp.json` that is not where Claude Code reads it, and the
+#: Codex manifest and the bundled ChatGPT connector belong to the Codex plugin.
+CLAUDE_PLUGIN_FORBIDDEN = (
+    ".mcp.json",
+    "mcp.json",
+    CODEX_PLUGIN_MCP_JSON,
+    ".app.json",
+    os.path.join(".codex-plugin", "plugin.json"),
+)
 CODEX_CONFIG = os.path.join(".codex", "config.toml")
 STANZA_FILES = ("CLAUDE.md", "AGENTS.md")
 
@@ -218,11 +226,14 @@ _PLUGIN_REVIEW = """- Review is a human step. If `dsail_open_review` is in your 
 PLUGIN_NAME = "dsail"
 PLUGIN_MANIFEST_RELATIVE = os.path.join(".codex-plugin", "plugin.json")
 PLUGIN_MARKETPLACE_RELATIVE = os.path.join(".agents", "plugins", "marketplace.json")
-# The Claude Code half of the same plugin directory (TJP-624): a marketplace
-# manifest at the repository root and a plugin manifest beside Codex's. One
-# plugin directory serves both ecosystems: the skills and the README are the
-# same bytes for both and name neither ecosystem's clients, because each
-# marketplace shows them on its listing; only the manifest each reads differs.
+# The Claude Code half of the plugin (TJP-624): a marketplace manifest at the
+# repository root and a plugin manifest in its own plugin directory. Each
+# ecosystem's plugin has a directory of its own, because Anthropic's directory
+# scans the Claude plugin's directory and refuses the Codex stdio server in it.
+# The skills and the README are the same bytes in both and name neither
+# ecosystem's clients, because each marketplace shows them on its listing.
+CLAUDE_PLUGIN_DIR = os.path.join("plugins", PLUGIN_NAME)
+CODEX_PLUGIN_DIR = os.path.join("codex-plugins", PLUGIN_NAME)
 CLAUDE_PLUGIN_MANIFEST_RELATIVE = os.path.join(".claude-plugin", "plugin.json")
 CLAUDE_MARKETPLACE_RELATIVE = os.path.join(".claude-plugin", "marketplace.json")
 MARKETPLACE_NAME = "jaxon"
@@ -769,7 +780,8 @@ def claude_plugin_manifest(url=None):
     manifest; the display name and description from the directory listing,
     which is what claude.ai's ``search_plugins`` matches and what an agent reads
     in its results; and the hosted MCP server (:func:`claude_mcp_servers`).
-    ``skills`` points at the same directory Codex reads. The homepage is the
+    ``skills`` points at the plugin's own skills, the same bytes Codex's plugin
+    carries. The homepage is the
     product page; the four link fields Anthropic's directory reads for the
     listing (and Claude Code ignores) point into the docs site.
     """
@@ -838,45 +850,27 @@ def _dump(document):
     return json.dumps(document, indent=2, sort_keys=True) + "\n"
 
 
-def codex_plugin(root, url=None, app_id=None):
-    """Build the plugin bundle under ``root``.
-
-    Layout, the one the Codex marketplace repository uses::
-
-        <root>/.agents/plugins/marketplace.json
-        <root>/plugins/dsail/.codex-plugin/plugin.json
-        <root>/plugins/dsail/codex.mcp.json
-        <root>/plugins/dsail/.app.json            (only with app_id)
-        <root>/plugins/dsail/skills/dsail/SKILL.md
-        <root>/plugins/dsail/skills/<domain skill>/SKILL.md   (one per directory_listing domain skill)
-        <root>/plugins/dsail/README.md
-
-    ``.mcp.json`` and ``mcp.json`` left in the plugin directory are removed:
-    Anthropic's directory reads either as a local server (see
-    :data:`PLUGIN_MCP_JSON_NAMES`).
-
-    Returns ``{relative path: created|updated|unchanged|removed}``.
-    """
-    plugin_dir = os.path.join("plugins", PLUGIN_NAME)
-    outcomes = {}
+def _bundle_writers(root, outcomes):
+    """``write`` and ``remove`` for files under ``root``, recording each outcome."""
 
     def write(relative, text):
         outcomes[relative] = _write_if_changed(os.path.join(root, relative), text)
 
     def remove(relative):
-        if os.path.exists(os.path.join(root, relative)):
-            os.remove(os.path.join(root, relative))
+        path = os.path.join(root, relative)
+        if os.path.exists(path):
+            os.remove(path)
             outcomes[relative] = "removed"
+            try:
+                os.rmdir(os.path.dirname(path))
+            except OSError:
+                pass
 
-    write(PLUGIN_MARKETPLACE_RELATIVE, _dump(marketplace_json("./" + plugin_dir.replace(os.sep, "/"))))
-    write(os.path.join(plugin_dir, PLUGIN_MANIFEST_RELATIVE), _dump(plugin_manifest(app_id)))
-    write(os.path.join(plugin_dir, CODEX_PLUGIN_MCP_JSON), _dump(plugin_mcp_json(url)))
-    for name in PLUGIN_MCP_JSON_NAMES:
-        remove(os.path.join(plugin_dir, name))
-    if app_id:
-        write(os.path.join(plugin_dir, ".app.json"), _dump(plugin_app_json(app_id)))
-    else:
-        remove(os.path.join(plugin_dir, ".app.json"))
+    return write, remove
+
+
+def _write_plugin_listing(write, plugin_dir, url):
+    """The skills and the README, the same bytes in every plugin directory."""
     write(os.path.join(plugin_dir, "skills", "dsail", "SKILL.md"), plugin_skill_markdown())
     for skill in directory_listing()["domain_skills"]:
         write(os.path.join(plugin_dir, "skills", skill["name"], "SKILL.md"), domain_skill_markdown(skill))
@@ -892,29 +886,62 @@ def codex_plugin(root, url=None, app_id=None):
             wire_version=contract.versions().get("wire_version", "?"),
         ),
     )
+
+
+def codex_plugin(root, url=None, app_id=None):
+    """Build the Codex plugin bundle under ``root``.
+
+    Layout, the one the Codex marketplace repository uses::
+
+        <root>/.agents/plugins/marketplace.json
+        <root>/codex-plugins/dsail/.codex-plugin/plugin.json
+        <root>/codex-plugins/dsail/codex.mcp.json
+        <root>/codex-plugins/dsail/.app.json            (only with app_id)
+        <root>/codex-plugins/dsail/skills/dsail/SKILL.md
+        <root>/codex-plugins/dsail/skills/<domain skill>/SKILL.md   (one per directory_listing domain skill)
+        <root>/codex-plugins/dsail/README.md
+
+    The Codex plugin has a directory of its own, apart from the Claude plugin's
+    (:data:`CLAUDE_PLUGIN_DIR`): it carries the stdio server, and Anthropic's
+    directory scans the Claude plugin's directory.
+
+    Returns ``{relative path: created|updated|unchanged|removed}``.
+    """
+    outcomes = {}
+    write, remove = _bundle_writers(root, outcomes)
+    write(PLUGIN_MARKETPLACE_RELATIVE, _dump(marketplace_json("./" + CODEX_PLUGIN_DIR.replace(os.sep, "/"))))
+    write(os.path.join(CODEX_PLUGIN_DIR, PLUGIN_MANIFEST_RELATIVE), _dump(plugin_manifest(app_id)))
+    write(os.path.join(CODEX_PLUGIN_DIR, CODEX_PLUGIN_MCP_JSON), _dump(plugin_mcp_json(url)))
+    if app_id:
+        write(os.path.join(CODEX_PLUGIN_DIR, ".app.json"), _dump(plugin_app_json(app_id)))
+    else:
+        remove(os.path.join(CODEX_PLUGIN_DIR, ".app.json"))
+    _write_plugin_listing(write, CODEX_PLUGIN_DIR, url)
     return outcomes
 
 
 def plugin_bundle(root, url=None, app_id=None):
-    """Both marketplaces over one plugin directory (TJP-624).
+    """Both marketplaces, each over its own plugin directory (TJP-624).
 
     :func:`codex_plugin`'s layout plus the Claude Code half::
 
         <root>/.claude-plugin/marketplace.json
         <root>/plugins/dsail/.claude-plugin/plugin.json
+        <root>/plugins/dsail/skills/...
+        <root>/plugins/dsail/README.md
+
+    Files in :data:`CLAUDE_PLUGIN_FORBIDDEN` left in the Claude plugin directory
+    by an older bundle are removed.
 
     The public repository's root is built with this, so the one repository is a
     Claude Code marketplace and a Codex marketplace at once. A test asserts the
     committed bundle is what this function generates, so the two cannot drift.
     """
-    plugin_dir = os.path.join("plugins", PLUGIN_NAME)
     outcomes = codex_plugin(root, url=url, app_id=app_id)
-    outcomes[CLAUDE_MARKETPLACE_RELATIVE] = _write_if_changed(
-        os.path.join(root, CLAUDE_MARKETPLACE_RELATIVE),
-        _dump(claude_marketplace_json("./" + plugin_dir.replace(os.sep, "/"))),
-    )
-    outcomes[os.path.join(plugin_dir, CLAUDE_PLUGIN_MANIFEST_RELATIVE)] = _write_if_changed(
-        os.path.join(root, plugin_dir, CLAUDE_PLUGIN_MANIFEST_RELATIVE),
-        _dump(claude_plugin_manifest(url)),
-    )
+    write, remove = _bundle_writers(root, outcomes)
+    write(CLAUDE_MARKETPLACE_RELATIVE, _dump(claude_marketplace_json("./" + CLAUDE_PLUGIN_DIR.replace(os.sep, "/"))))
+    write(os.path.join(CLAUDE_PLUGIN_DIR, CLAUDE_PLUGIN_MANIFEST_RELATIVE), _dump(claude_plugin_manifest(url)))
+    _write_plugin_listing(write, CLAUDE_PLUGIN_DIR, url)
+    for relative in CLAUDE_PLUGIN_FORBIDDEN:
+        remove(os.path.join(CLAUDE_PLUGIN_DIR, relative))
     return outcomes

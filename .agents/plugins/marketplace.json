@@ -12,7 +12,7 @@
         "installation": "AVAILABLE"
       },
       "source": {
-        "path": "./plugins/dsail",
+        "path": "./codex-plugins/dsail",
         "source": "local"
       }
     }
