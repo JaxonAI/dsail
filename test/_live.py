@@ -64,7 +64,7 @@ def _start_container():
     # and the storage tests run under an operator-issued full credential.
     run = subprocess.run(
         ["docker", "run", "-d", "--rm", "--name", name, "-p", "127.0.0.1:%d:8710" % port,
-         "-e", "AGENT_API_CREDENTIALS=evaluation", _IMAGE],
+         "-e", "AGENT_API_ENV=dev", "-e", "AGENT_API_CREDENTIALS=evaluation", _IMAGE],
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False, text=True,
     )
     if run.returncode != 0:
@@ -135,7 +135,10 @@ declare has_receipt as boolean;
 // @ask category Which category does the claim fall under?
 declare category as enum {"travel","meals","equipment","other"};
 
+// A claim over 75 USD needs an itemised receipt.
 assert receipt_over_75 { Implies(amount > 75 "USD", has_receipt) };
+// No claim may exceed 5,000 USD.
 assert within_cap { amount <= 5000 "USD" };
+// An equipment claim needs an itemised receipt.
 assert equipment_needs_receipt { Implies(category == "equipment", has_receipt) };
 """

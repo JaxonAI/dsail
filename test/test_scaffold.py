@@ -46,7 +46,7 @@ BUNDLE_FILES = (
     scaffold.PLUGIN_MARKETPLACE_RELATIVE,
     os.path.join("plugins", "dsail", scaffold.CLAUDE_PLUGIN_MANIFEST_RELATIVE),
     os.path.join("plugins", "dsail", scaffold.PLUGIN_MANIFEST_RELATIVE),
-    os.path.join("plugins", "dsail", ".mcp.json"),
+    os.path.join("plugins", "dsail", scaffold.CODEX_PLUGIN_MCP_JSON),
     os.path.join("plugins", "dsail", "README.md"),
     os.path.join("plugins", "dsail", "skills", "dsail", "SKILL.md"),
 ) + tuple(
@@ -198,15 +198,17 @@ class CodexPluginTests(unittest.TestCase):
         self.assertEqual(manifest["name"], "dsail")
         self.assertEqual(manifest["version"], __version__)
         self.assertEqual(manifest["skills"], "./skills/")
-        self.assertEqual(manifest["mcpServers"], "./.mcp.json")
+        self.assertEqual(manifest["mcpServers"], "./codex.mcp.json")
         self.assertNotIn("apps", manifest, "no connector without an app id")
         self.assertEqual(manifest["description"], contract.phrasing()["lead"])
         self.assertEqual(manifest["interface"]["displayName"], "DSAIL")
         self.assertTrue(manifest["interface"]["websiteURL"].startswith(contract.docs_url()))
 
-        mcp = self._json(os.path.join("plugins", "dsail", ".mcp.json"))
+        mcp = self._json(os.path.join("plugins", "dsail", "codex.mcp.json"))
         self.assertEqual(mcp, {"mcpServers": {"dsail": {"command": "dsail", "args": ["mcp"]}}})
         self.assertFalse(os.path.exists(os.path.join(self.root, "plugins", "dsail", ".app.json")))
+        for name in (".mcp.json", "mcp.json"):
+            self.assertFalse(os.path.exists(os.path.join(self.root, "plugins", "dsail", name)))
 
         # The plugin's main skill is the `dsail init` skill with three changes:
         # the directory listing's description, review guidance for a client
@@ -234,6 +236,18 @@ class CodexPluginTests(unittest.TestCase):
         self.assertIn(contract.phrasing()["lead"], readme)
         self.assertIn(listing["description"], readme)
         self.assertIn(contract.docs_url(), readme)
+        self.assertIn("> " + scaffold.STARTER_PROMPT + "\n", readme)
+
+    def test_the_starter_prompt_runs_without_attachments(self):
+        """The directory starter carries its policy and case inline, is not a
+        slash command, and says the policy is confirmed so the first reply
+        compiles instead of asking (TJP-937)."""
+        starter = scaffold.STARTER_PROMPT
+        self.assertFalse(starter.startswith("/"))
+        self.assertIn("confirmed", starter)
+        for fact in ("$60 per person", "over $25", "alcohol not reimbursable", "$140", "for two"):
+            with self.subTest(fact=fact):
+                self.assertIn(fact, starter)
 
     def test_the_init_skill_is_unchanged_by_the_directory_listing(self):
         """`dsail init` registers the stdio proxy, so its skill keeps the lead
@@ -255,9 +269,28 @@ class CodexPluginTests(unittest.TestCase):
         self.assertEqual(outcomes[os.path.join("plugins", "dsail", ".app.json")], "removed")
         self.assertNotIn("apps", self._json(os.path.join("plugins", "dsail", scaffold.PLUGIN_MANIFEST_RELATIVE)))
 
+    def test_a_stale_plugin_mcp_json_is_removed_on_rebuild(self):
+        """Anthropic's directory reads a plugin's `.mcp.json` (or `mcp.json`)
+        as a local server and refuses the version, so a rebuild over an older
+        bundle deletes both and leaves the proxy in `codex.mcp.json` alone."""
+        plugin_dir = os.path.join(self.root, "plugins", "dsail")
+        os.makedirs(plugin_dir)
+        stale = json.dumps({"mcpServers": {"dsail": {"command": "dsail", "args": ["mcp"]}}})
+        for name in (".mcp.json", "mcp.json"):
+            with open(os.path.join(plugin_dir, name), "w", encoding="utf-8") as handle:
+                handle.write(stale)
+        outcomes = scaffold.codex_plugin(self.root)
+        for name in (".mcp.json", "mcp.json"):
+            with self.subTest(file=name):
+                self.assertEqual(outcomes[os.path.join("plugins", "dsail", name)], "removed")
+                self.assertFalse(os.path.exists(os.path.join(plugin_dir, name)))
+        self.assertEqual(self._json(os.path.join("plugins", "dsail", "codex.mcp.json")),
+                         {"mcpServers": {"dsail": {"command": "dsail", "args": ["mcp"]}}})
+        self.assertNotIn(os.path.join("plugins", "dsail", ".mcp.json"), scaffold.codex_plugin(self.root))
+
     def test_a_pinned_url_reaches_the_bundled_server_entry(self):
         scaffold.codex_plugin(self.root, url="https://dsail.example")
-        mcp = self._json(os.path.join("plugins", "dsail", ".mcp.json"))
+        mcp = self._json(os.path.join("plugins", "dsail", "codex.mcp.json"))
         self.assertEqual(mcp["mcpServers"]["dsail"]["env"], {"DSAIL_URL": "https://dsail.example"})
 
     def test_rebuild_is_unchanged(self):
@@ -305,8 +338,8 @@ class PluginBundleTests(unittest.TestCase):
             self.assertIn(tag, contract.phrasing()["trigger_phrases"].values())
 
         # The Claude manifest is the directory listing, and names the hosted
-        # server: claude.ai ignores a plugin's local servers, and Claude Code
-        # lets this declaration replace the proxy `.mcp.json` declares.
+        # server: claude.ai ignores a plugin's local servers, and no file a
+        # Claude client reads declares the stdio proxy.
         manifest = self._json(self.root, os.path.join("plugins", "dsail", scaffold.CLAUDE_PLUGIN_MANIFEST_RELATIVE))
         self.assertEqual(manifest["name"], "dsail")
         self.assertEqual(manifest["displayName"], listing["display_name"])
@@ -327,9 +360,19 @@ class PluginBundleTests(unittest.TestCase):
         codex = self._json(self.root, os.path.join("plugins", "dsail", scaffold.PLUGIN_MANIFEST_RELATIVE))
         self.assertEqual(codex["version"], __version__)
         self.assertEqual(codex["description"], lead)
-        self.assertEqual(codex["mcpServers"], "./.mcp.json")
-        self.assertEqual(self._json(self.root, os.path.join("plugins", "dsail", ".mcp.json")),
+        self.assertEqual(codex["mcpServers"], "./codex.mcp.json")
+        self.assertEqual(self._json(self.root, os.path.join("plugins", "dsail", "codex.mcp.json")),
                          {"mcpServers": {"dsail": {"command": "dsail", "args": ["mcp"]}}})
+        for name in (".mcp.json", "mcp.json"):
+            self.assertFalse(os.path.exists(os.path.join(self.root, "plugins", "dsail", name)))
+
+        # One name, "DSAIL", on every listing; `dsail` in every manifest.
+        self.assertEqual(manifest["displayName"], "DSAIL")
+        self.assertEqual(entry["displayName"], "DSAIL")
+        self.assertEqual(codex["interface"]["displayName"], "DSAIL")
+        codex_entry = self._json(self.root, scaffold.PLUGIN_MARKETPLACE_RELATIVE)["plugins"][0]
+        for name in (manifest["name"], entry["name"], codex["name"], codex_entry["name"]):
+            self.assertEqual(name, "dsail")
         readme = self._text(self.root, os.path.join("plugins", "dsail", "README.md"))
         self.assertNotIn(self.root, readme, "the README must not carry a build machine's path")
 
@@ -373,6 +416,16 @@ class PluginBundleTests(unittest.TestCase):
                     self._text(self.root, relative), self._text(PACKAGE_ROOT, relative),
                     "%s is stale: run `dsail plugin-bundle sdk/dsail` and commit" % relative,
                 )
+
+    def test_the_committed_plugin_holds_no_file_read_as_a_local_server(self):
+        """The byte-equality check walks BUNDLE_FILES only; a leftover
+        `.mcp.json` beside them would still fail Anthropic's directory scan."""
+        plugin_dir = os.path.join(PACKAGE_ROOT, "plugins", "dsail")
+        if not os.path.isdir(plugin_dir):
+            self.skipTest("no committed bundle beside this test")
+        for name in scaffold.PLUGIN_MCP_JSON_NAMES:
+            with self.subTest(file=name):
+                self.assertFalse(os.path.exists(os.path.join(plugin_dir, name)))
 
     def test_rebuild_is_unchanged(self):
         scaffold.plugin_bundle(self.root)

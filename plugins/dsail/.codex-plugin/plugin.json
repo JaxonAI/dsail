@@ -35,9 +35,9 @@
     "codex"
   ],
   "license": "Apache-2.0",
-  "mcpServers": "./.mcp.json",
+  "mcpServers": "./codex.mcp.json",
   "name": "dsail",
   "repository": "https://github.com/JaxonAI/dsail",
   "skills": "./skills/",
-  "version": "1.0.7"
+  "version": "1.0.8"
 }

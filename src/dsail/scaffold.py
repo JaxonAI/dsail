@@ -47,6 +47,14 @@ TOML_END = "# dsail:end"
 SKILL_RELATIVE = os.path.join(".claude", "skills", "dsail", "SKILL.md")
 CODEX_SKILL_RELATIVE = os.path.join(".agents", "skills", "dsail", "SKILL.md")
 MCP_JSON = ".mcp.json"
+
+#: The plugin's stdio proxy entry, named by the Codex manifest alone.
+CODEX_PLUGIN_MCP_JSON = "codex.mcp.json"
+
+#: Names an MCP client reads as the plugin's own server file. Anthropic's
+#: directory scans them and accepts a local server only from a Verified
+#: organization, so the plugin directory holds neither.
+PLUGIN_MCP_JSON_NAMES = (".mcp.json", "mcp.json")
 CODEX_CONFIG = os.path.join(".codex", "config.toml")
 STANZA_FILES = ("CLAUDE.md", "AGENTS.md")
 
@@ -232,11 +240,28 @@ _AUTHOR = {"name": "Jaxon, Inc.", "email": "info@jaxon.ai", "url": "https://jaxo
 # entry's `remotes` names the same URL).
 MCP_PATH = "/mcp"
 
+# The first prompt a directory visitor sends (TJP-937). It carries its own
+# policy and case, so nothing has to be attached, and it says the policy is
+# confirmed: the server instructions require a confirmed English summary before
+# any DSAIL is written, so a prompt without it ends the first reply at a
+# restatement instead of a result. It compiles three rules and the check reports
+# the per-person limit FALSE (70 USD each) and the receipt and alcohol rules
+# UNKNOWN. The Claude plugin manifest has no starter-prompt field, so the
+# README carries it, and the directory reads the README for the listing.
+STARTER_PROMPT = (
+    "Our confirmed expense policy: meals up to $60 per person, receipts required over $25, "
+    "alcohol not reimbursable. Turn it into rules and check a $140 client dinner for two against it."
+)
+
 _PLUGIN_README_TEMPLATE = """# DSAIL plugin
 
 {directory_description}
 
 {lead}
+
+Try it, with nothing to attach:
+
+> {starter_prompt}
 
 The plugin carries the DSAIL skills (the authoring sequence and grammar, and
 two guides to the policy families it is most often used for) and the `dsail`
@@ -519,10 +544,10 @@ def claude_mcp_servers(url=None):
     """The Claude manifest's server: the hosted endpoint, by the proxy's name.
 
     claude.ai ignores a plugin's local (stdio) servers, so a plugin added from
-    the directory needs a remote one. Claude Code loads the plugin's
-    ``.mcp.json`` first and then the manifest's declarations, a later name
-    replacing an earlier one, so declaring ``dsail`` here replaces the stdio
-    proxy for Claude while Codex, which reads only ``.mcp.json``, keeps it.
+    the directory needs a remote one. This is the only server any Claude
+    surface sees: the stdio proxy Codex launches lives in
+    ``codex.mcp.json``, which only the Codex manifest names and no Claude
+    client or Anthropic's directory scan reads.
     """
     return {PLUGIN_NAME: {"type": "http", "url": remote_mcp_url(url)}}
 
@@ -678,7 +703,7 @@ def plugin_manifest(app_id=None):
         "license": "Apache-2.0",
         "keywords": list(CODEX_PLUGIN_KEYWORDS),
         "skills": "./skills/",
-        "mcpServers": "./.mcp.json",
+        "mcpServers": "./" + CODEX_PLUGIN_MCP_JSON,
         "interface": {
             "displayName": "DSAIL",
             "shortDescription": phrasing["lead"],
@@ -709,6 +734,7 @@ def plugin_manifest(app_id=None):
 
 
 def plugin_mcp_json(url=None):
+    """``codex.mcp.json``: the stdio proxy, for the Codex manifest only."""
     return {"mcpServers": {"dsail": mcp_entry(url)}}
 
 
@@ -819,13 +845,17 @@ def codex_plugin(root, url=None, app_id=None):
 
         <root>/.agents/plugins/marketplace.json
         <root>/plugins/dsail/.codex-plugin/plugin.json
-        <root>/plugins/dsail/.mcp.json
+        <root>/plugins/dsail/codex.mcp.json
         <root>/plugins/dsail/.app.json            (only with app_id)
         <root>/plugins/dsail/skills/dsail/SKILL.md
         <root>/plugins/dsail/skills/<domain skill>/SKILL.md   (one per directory_listing domain skill)
         <root>/plugins/dsail/README.md
 
-    Returns ``{relative path: created|updated|unchanged}``.
+    ``.mcp.json`` and ``mcp.json`` left in the plugin directory are removed:
+    Anthropic's directory reads either as a local server (see
+    :data:`PLUGIN_MCP_JSON_NAMES`).
+
+    Returns ``{relative path: created|updated|unchanged|removed}``.
     """
     plugin_dir = os.path.join("plugins", PLUGIN_NAME)
     outcomes = {}
@@ -833,15 +863,20 @@ def codex_plugin(root, url=None, app_id=None):
     def write(relative, text):
         outcomes[relative] = _write_if_changed(os.path.join(root, relative), text)
 
+    def remove(relative):
+        if os.path.exists(os.path.join(root, relative)):
+            os.remove(os.path.join(root, relative))
+            outcomes[relative] = "removed"
+
     write(PLUGIN_MARKETPLACE_RELATIVE, _dump(marketplace_json("./" + plugin_dir.replace(os.sep, "/"))))
     write(os.path.join(plugin_dir, PLUGIN_MANIFEST_RELATIVE), _dump(plugin_manifest(app_id)))
-    write(os.path.join(plugin_dir, ".mcp.json"), _dump(plugin_mcp_json(url)))
-    app_path = os.path.join(root, plugin_dir, ".app.json")
+    write(os.path.join(plugin_dir, CODEX_PLUGIN_MCP_JSON), _dump(plugin_mcp_json(url)))
+    for name in PLUGIN_MCP_JSON_NAMES:
+        remove(os.path.join(plugin_dir, name))
     if app_id:
         write(os.path.join(plugin_dir, ".app.json"), _dump(plugin_app_json(app_id)))
-    elif os.path.exists(app_path):
-        os.remove(app_path)
-        outcomes[os.path.join(plugin_dir, ".app.json")] = "removed"
+    else:
+        remove(os.path.join(plugin_dir, ".app.json"))
     write(os.path.join(plugin_dir, "skills", "dsail", "SKILL.md"), plugin_skill_markdown())
     for skill in directory_listing()["domain_skills"]:
         write(os.path.join(plugin_dir, "skills", skill["name"], "SKILL.md"), domain_skill_markdown(skill))
@@ -851,6 +886,7 @@ def codex_plugin(root, url=None, app_id=None):
             directory_description=directory_listing()["description"],
             mcp_url=remote_mcp_url(url),
             lead=contract.phrasing()["lead"],
+            starter_prompt=STARTER_PROMPT,
             docs_url=contract.docs_url(),
             version=__version__,
             wire_version=contract.versions().get("wire_version", "?"),
