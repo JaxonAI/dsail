@@ -252,6 +252,10 @@ class Client:
                 "offset": offset, "attribution": attribution}
         return self._json("POST", "/v1/units/converters", body)
 
+    def select_unit_standards(self, standards):
+        """Select which built-in unit standards the project loads, by id."""
+        return self._json("PUT", "/v1/units/standards", {"standards": standards})
+
     # ------------------------------------------------------------------ teams
     #
     # Everything here needs a SIGNED-IN PERSON, not a credential: membership is

@@ -95,6 +95,7 @@
     "dsail_issue_api_key": "Issues a REST API key for this account.",
     "dsail_unit_library": "Find out whether two units convert before a rule compares them, so the check does not answer UNKNOWN forever.",
     "dsail_add_unit_converter": "Give a policy check the conversion it needs between two units, with a factor a person supplied.",
+    "dsail_select_unit_standards": "Choose which standard unit libraries a policy check reads its units from, so a symbol means the unit the policy means.",
     "dsail_review": "Show a person the rules a program will check, so they can approve exactly those bytes.",
     "dsail_create_team": "Start a team so colleagues share one set of policy rules.",
     "dsail_invite_to_team": "Invite a colleague into a team by email address.",

@@ -209,6 +209,14 @@
                             "null"
                           ]
                         },
+                        "unit_canonical": {
+                          "description": "Present only when `unit` is spelled the same as a unit in another selected standard: the one unit this ruleset's comparisons settled it to. A bare number is read in it; report values with the unit the document writes, never this name.",
+                          "type": "string"
+                        },
+                        "unit_sense": {
+                          "description": "Present only when the declared unit's spelling has more than one meaning across DSAIL's standard libraries. Names the one this claim is measured in and how to write it.",
+                          "type": "string"
+                        },
                         "unknown_allowed": {
                           "const": true,
                           "type": "boolean"
@@ -339,7 +347,8 @@
                     "cause": {
                       "enum": [
                         "missing",
-                        "ambiguous"
+                        "ambiguous",
+                        "ambiguous_symbol"
                       ],
                       "type": "string"
                     },
@@ -369,6 +378,66 @@
                   "string",
                   "null"
                 ]
+              },
+              "unit_settlement": {
+                "description": "One entry per unit this ruleset writes, or declares with @unit, whose spelling more than one selected standard defines: the unit the ruleset's own comparisons settled it to. Empty unless the project selected standards that share a symbol.",
+                "items": {
+                  "properties": {
+                    "canonical": {
+                      "description": "The one unit it settled to.",
+                      "type": "string"
+                    },
+                    "claims": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "dimension": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "line": {
+                      "description": "Source line of the literal; null for a claim's @unit.",
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "standard": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "standard_name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "symbol": {
+                      "description": "The unit as written.",
+                      "type": "string"
+                    },
+                    "symbols": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "line",
+                    "symbol",
+                    "canonical",
+                    "claims"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
               },
               "validation_contract": {
                 "description": "Exactly what check will reject, known before submitting.",
@@ -789,6 +858,36 @@
                               "required": [
                                 "from",
                                 "to"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "unit_readings": {
+                            "description": "Present only when a value's unit is a symbol more than one selected standard defines: the units it was read as against the rule's unit. `agree` is false when those readings convert differently; the assertion is then decided only where every reading gives the same result, and is UNKNOWN otherwise.",
+                            "items": {
+                              "properties": {
+                                "agree": {
+                                  "type": "boolean"
+                                },
+                                "from": {
+                                  "type": "string"
+                                },
+                                "readings": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "to": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "from",
+                                "to",
+                                "readings",
+                                "agree"
                               ],
                               "type": "object"
                             },
@@ -1868,6 +1967,14 @@
                             "null"
                           ]
                         },
+                        "unit_canonical": {
+                          "description": "Present only when `unit` is spelled the same as a unit in another selected standard: the one unit this ruleset's comparisons settled it to. A bare number is read in it; report values with the unit the document writes, never this name.",
+                          "type": "string"
+                        },
+                        "unit_sense": {
+                          "description": "Present only when the declared unit's spelling has more than one meaning across DSAIL's standard libraries. Names the one this claim is measured in and how to write it.",
+                          "type": "string"
+                        },
                         "unknown_allowed": {
                           "const": true,
                           "type": "boolean"
@@ -2013,7 +2120,8 @@
                     "cause": {
                       "enum": [
                         "missing",
-                        "ambiguous"
+                        "ambiguous",
+                        "ambiguous_symbol"
                       ],
                       "type": "string"
                     },
@@ -2043,6 +2151,66 @@
                   "string",
                   "null"
                 ]
+              },
+              "unit_settlement": {
+                "description": "One entry per unit this ruleset writes, or declares with @unit, whose spelling more than one selected standard defines: the unit the ruleset's own comparisons settled it to. Empty unless the project selected standards that share a symbol.",
+                "items": {
+                  "properties": {
+                    "canonical": {
+                      "description": "The one unit it settled to.",
+                      "type": "string"
+                    },
+                    "claims": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "dimension": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "line": {
+                      "description": "Source line of the literal; null for a claim's @unit.",
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "standard": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "standard_name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "symbol": {
+                      "description": "The unit as written.",
+                      "type": "string"
+                    },
+                    "symbols": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "line",
+                    "symbol",
+                    "canonical",
+                    "claims"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
               },
               "validation_contract": {
                 "description": "Exactly what check will reject, known before submitting.",
@@ -3545,7 +3713,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Find out whether two units convert before a rule compares them, so the check does not answer UNKNOWN forever.\n\nUse when a document supplies a quantity in one unit while the written rule uses another, or a unit mismatch is leaving a comparison unresolved.\n\nWhat this project can convert between. DSAIL numerics are dimensional: a rule comparing a value in one unit against a literal in another resolves only if a converter bridges them, and if none does, that rule answers UNKNOWN for every claim dictionary, forever — which makes this worth knowing before rules that mix units are written. With `from_unit` and `to_unit` it answers for one pair with one of: same, convertible (with the factor), ambiguous (an interval-valued conversion such as months to days, which makes the comparison honestly UNKNOWN), unknown_unit (in no loaded library, so probably a typo), or no_path (both known, nothing bridges them). Currencies ship as alias groups with NO exchange rates: a rate is not a constant.",
+      "description": "Find out whether two units convert before a rule compares them, so the check does not answer UNKNOWN forever.\n\nUse when a document supplies a quantity in one unit while the written rule uses another, or a unit mismatch is leaving a comparison unresolved.\n\nWhat this project can convert between. DSAIL numerics are dimensional: a rule comparing a value in one unit against a literal in another resolves only if a converter bridges them, and if none does, that rule answers UNKNOWN for every claim dictionary, forever — which makes this worth knowing before rules that mix units are written. With `from_unit` and `to_unit` it answers for one pair with one of: same, convertible (with the factor), ambiguous (an interval-valued conversion such as months to days, which makes the comparison honestly UNKNOWN), unknown_unit (in no loaded library, so probably a typo), no_path (both known, nothing bridges them), or ambiguous_symbol (the spelling names units in two loaded standards that convert differently, such as lb for a pound of mass or of TNT; write the unit as its identity, e.g. us_customary:lb). Currencies ship as alias groups with NO exchange rates: a rate is not a constant.",
       "inputSchema": {
         "properties": {
           "from_unit": {
@@ -4068,6 +4236,262 @@
         "type": "object"
       },
       "title": "Add a unit converter"
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Choose which standard unit libraries a policy check reads its units from, so a symbol means the unit the policy means.\n\nUse when a policy measures in units only a standard outside the project's current selection defines, such as a military or nautical standard, or a standard the project loads is not one its policies use.\n\nReplaces the list of built-in unit standards this project loads. `standards` is a list of ids from `standards_available` in the unit library; a project that has selected none loads the six default standards. The project's own aliases and converters carry over, and an unknown id, or an alias or converter that names no unit or more than one under the new selection, refuses the whole edit.\n\nThe result lists, for each selected standard, the symbols it shares with other standards, and the spellings the selected standards share with each other: a rule that writes one of those is settled by its own other comparisons, or writes the unit's identity (us_customary:lb).\n\nThis changes results. A check is reproducible from the PAIR (ruleset_hash, unit_library_hash); this edit changes the second half, so an approval recorded against the previous library no longer describes what the ruleset does. The result says so.",
+      "inputSchema": {
+        "properties": {
+          "standards": {
+            "description": "The built-in standard ids to load (`[\"si\", \"currency\"]`), from `standards_available` in `dsail_unit_library`. Replaces the current selection; the project's aliases and converters carry over.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Standards",
+            "type": "array"
+          }
+        },
+        "required": [
+          "standards"
+        ],
+        "title": "dsail_select_unit_standardsArguments",
+        "type": "object"
+      },
+      "name": "dsail_select_unit_standards",
+      "outputSchema": {
+        "description": "The updated unit library. On failure `ok` is false and `error` carries `code`, `message` and `docs`, the URL of the page that resolves it.",
+        "oneOf": [
+          {
+            "description": "The unit library after the selection: the standards it loads, the symbols each shares with other standards, its new hash and a warning about approvals recorded against the previous one.",
+            "properties": {
+              "ok": {
+                "const": true,
+                "type": "boolean"
+              },
+              "shares_symbols_with": {
+                "type": "object"
+              },
+              "standards_loaded": {
+                "type": "array"
+              },
+              "symbol_collisions": {
+                "type": "array"
+              },
+              "unit_library_hash": {
+                "type": "string"
+              },
+              "versions": {
+                "description": "Which engine and which wire contract produced this response.",
+                "properties": {
+                  "engine": {
+                    "example": "dsail-core",
+                    "type": "string"
+                  },
+                  "engine_version": {
+                    "type": "string"
+                  },
+                  "language_version": {
+                    "description": "DSAIL language version.",
+                    "type": "string"
+                  },
+                  "service_version": {
+                    "type": "string"
+                  },
+                  "supported_language_versions": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "wire_version": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "engine",
+                  "engine_version",
+                  "language_version",
+                  "service_version",
+                  "wire_version"
+                ],
+                "type": "object"
+              },
+              "warning": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "ok"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "error": {
+                "properties": {
+                  "actual": {
+                    "description": "How much the request used, where that is known. Absent for solver_memory_mb: the solver stops at the limit.",
+                    "type": "integer"
+                  },
+                  "budget": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "enum": [
+                      "VALIDATION_REJECTED",
+                      "COMPILE_FAILED",
+                      "BUDGET_EXCEEDED",
+                      "RULESET_NOT_FOUND",
+                      "ENGINE_ERROR",
+                      "ENGINE_BUSY",
+                      "BAD_REQUEST",
+                      "CREDENTIAL_REQUIRED",
+                      "CREDENTIAL_INVALID",
+                      "CREDENTIAL_SCOPE",
+                      "EVALUATION_LIMIT",
+                      "ENTITLEMENT_EXCEEDED",
+                      "TIER_UNAVAILABLE"
+                    ],
+                    "type": "string"
+                  },
+                  "diagnostics": {
+                    "items": {
+                      "properties": {
+                        "line": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "severity": {
+                          "enum": [
+                            "error",
+                            "warning"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "severity",
+                        "message"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "docs": {
+                    "description": "The docs-site page that resolves this code (markdown). Fetch it before retrying blind.",
+                    "format": "uri",
+                    "type": "string"
+                  },
+                  "failure_count": {
+                    "description": "How many fields failed in total. Equal to the length of `failures` unless a very large rejection was truncated, which the message says.",
+                    "type": "integer"
+                  },
+                  "failures": {
+                    "description": "EVERY failing field, not the first one.",
+                    "items": {
+                      "properties": {
+                        "expected": {
+                          "type": "string"
+                        },
+                        "field": {
+                          "type": "string"
+                        },
+                        "received": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "field",
+                        "expected",
+                        "received"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "hint": {
+                    "description": "The grammar guide, carried on compile failures so the next call can succeed without a human.",
+                    "type": "string"
+                  },
+                  "limit": {
+                    "type": "integer"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "retry_after_ms": {
+                    "description": "ENGINE_BUSY only: when to retry. The REST door also sends it, in seconds, as Retry-After.",
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "type": "object"
+              },
+              "ok": {
+                "const": false,
+                "type": "boolean"
+              },
+              "versions": {
+                "description": "Which engine and which wire contract produced this response.",
+                "properties": {
+                  "engine": {
+                    "example": "dsail-core",
+                    "type": "string"
+                  },
+                  "engine_version": {
+                    "type": "string"
+                  },
+                  "language_version": {
+                    "description": "DSAIL language version.",
+                    "type": "string"
+                  },
+                  "service_version": {
+                    "type": "string"
+                  },
+                  "supported_language_versions": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "wire_version": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "engine",
+                  "engine_version",
+                  "language_version",
+                  "service_version",
+                  "wire_version"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "ok",
+              "error",
+              "versions"
+            ],
+            "type": "object"
+          }
+        ],
+        "type": "object"
+      },
+      "title": "Select unit standards"
     },
     {
       "annotations": {

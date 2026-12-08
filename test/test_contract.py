@@ -26,11 +26,11 @@ class BundleTests(unittest.TestCase):
     def test_tool_names_match_the_routing_table_exactly(self):
         names = [item["name"] for item in tools.definitions()]
         self.assertEqual(sorted(names), sorted(tools.ROUTES))
-        # Eleven for the authoring sequence and units, plus the eight team tools
+        # Twelve for the authoring sequence and units, plus the eight team tools
         # (TJP-660). They are proxied here, unlike on the open SSE door, because
         # this transport's caller is a coding agent: somebody's session, which
         # signs in with `dsail login` and forwards a bearer token.
-        self.assertEqual(len(names), 19)
+        self.assertEqual(len(names), 20)
         self.assertTrue(all(name.startswith("dsail_") for name in names))
         self.assertNotIn(tools.REVIEW_TOOL, names, "the widget-only tool is not proxied")
 
@@ -89,6 +89,12 @@ class RoutingTests(unittest.TestCase):
         _, path, _, query = tools.ROUTES["dsail_unit_library"]({"from_unit": "m", "to_unit": "km"})
         self.assertEqual(path, "/v1/units/bridge")
         self.assertEqual(query, {"from_unit": "m", "to_unit": "km"})
+
+    def test_selecting_standards_replaces_the_selection_in_one_put(self):
+        method, path, body, query = tools.ROUTES["dsail_select_unit_standards"](
+            {"standards": ["si", "currency"]})
+        self.assertEqual((method, path, query), ("PUT", "/v1/units/standards", None))
+        self.assertEqual(body, {"standards": ["si", "currency"]})
 
     def test_unknown_tool_is_an_envelope_not_an_exception(self):
         payload = json.loads(tools.unknown_tool_envelope("dsail_nope"))

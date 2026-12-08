@@ -110,6 +110,10 @@ def _add_converter(args):
     }, None
 
 
+def _select_standards(args):
+    return "PUT", "/v1/units/standards", {"standards": args.get("standards")}, None
+
+
 # -- teams (TJP-660) ------------------------------------------------------
 #
 # Routed here like every other tool, so the stdio proxy a coding agent launches
@@ -171,6 +175,7 @@ ROUTES = {
     "dsail_issue_api_key": _issue_api_key,
     "dsail_unit_library": _units,
     "dsail_add_unit_converter": _add_converter,
+    "dsail_select_unit_standards": _select_standards,
     "dsail_list_workspaces": _workspaces,
     "dsail_use_workspace": _use_workspace,
     "dsail_create_team": _create_team,
