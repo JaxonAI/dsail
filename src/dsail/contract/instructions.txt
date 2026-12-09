@@ -169,7 +169,7 @@ refused. Tell the user to run the command in `remedy` FIRST rather than letting
 them discover it partway through — they have done nothing wrong, and their key
 keeps working for everything else.
 
-Terms of service: https://docs.agents.jaxon.ai/legal/terms.md — privacy: https://docs.agents.jaxon.ai/legal/privacy.md — data handling:
+Terms of use: https://docs.agents.jaxon.ai/legal/terms.md — privacy: https://docs.agents.jaxon.ai/legal/privacy.md — data handling:
 https://docs.agents.jaxon.ai/legal/data-handling.md. dsail_get_account_status reports which terms version
 applies to the caller's tier; quote it when a user asks what governs their use.
 

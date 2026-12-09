@@ -80,7 +80,7 @@ dsail = "dsail.cli:main"
 [project.urls]
 Homepage = "https://jaxon.ai"
 Documentation = "https://docs.agents.jaxon.ai"
-"Terms of Service" = "https://docs.agents.jaxon.ai/legal/terms.md"
+"Terms of use" = "https://docs.agents.jaxon.ai/legal/terms.md"
 "Privacy Policy" = "https://docs.agents.jaxon.ai/legal/privacy.md"
 "Data Handling" = "https://docs.agents.jaxon.ai/legal/data-handling.md"
 
